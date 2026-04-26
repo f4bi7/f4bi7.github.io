@@ -1,0 +1,508 @@
+/* ============================================================
+   style.css — GeoChat Terminal
+   Estetyka: dark terminal / radar ops
+   ============================================================ */
+
+/* ── Zmienne CSS ─────────────────────────────────────────── */
+:root {
+  --bg:          #0a0c0f;
+  --bg-panel:    #0f1318;
+  --bg-input:    #151a22;
+  --border:      #1e2a38;
+  --border-glow: #1f3a2a;
+  --green:       #39ff95;
+  --green-dim:   #1a7a45;
+  --green-muted: #2a4a35;
+  --amber:       #f5a623;
+  --red:         #ff4757;
+  --text:        #c8d8c0;
+  --text-dim:    #5a7060;
+  --text-bright: #eaf5e8;
+  --mono:        'Space Mono', monospace;
+  --sans:        'DM Sans', sans-serif;
+  --radius:      4px;
+  --panel-gap:   1.5rem;
+}
+
+/* ── Reset & base ────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 15px; scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  /* Subtelna siatka w tle – klimat radarowy */
+  background-image:
+    linear-gradient(rgba(57,255,149,.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(57,255,149,.02) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ── Nagłówek ────────────────────────────────────────────── */
+.site-header {
+  border-bottom: 1px solid var(--border);
+  background: rgba(10, 12, 15, .95);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(8px);
+}
+
+.header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: .75rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  font-family: var(--mono);
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: .15em;
+  color: var(--text-bright);
+}
+
+.logo-bracket { color: var(--text-dim); }
+.logo-accent  { color: var(--green); }
+
+/* Wskaźnik statusu */
+.header-status {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-family: var(--mono);
+  font-size: .7rem;
+  color: var(--text-dim);
+  letter-spacing: .08em;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  transition: background .4s, box-shadow .4s;
+}
+
+/* Stany kropki statusu */
+.status-dot.active {
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: pulse 2s infinite;
+}
+.status-dot.error  { background: var(--red);   box-shadow: 0 0 8px var(--red); }
+.status-dot.warn   { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: .4; }
+}
+
+/* ── Siatka główna ───────────────────────────────────────── */
+.main-grid {
+  flex: 1;
+  max-width: 1200px;
+  width: 100%;
+  margin: var(--panel-gap) auto;
+  padding: 0 var(--panel-gap);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: calc(100vh - 130px);
+  gap: var(--panel-gap);
+}
+
+/* ── Panel (wspólne) ─────────────────────────────────────── */
+.panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  transition: border-color .3s;
+}
+
+.panel:hover { border-color: var(--green-dim); }
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .6rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0,0,0,.2);
+  flex-shrink: 0;
+}
+
+.panel-label {
+  font-family: var(--mono);
+  font-size: .7rem;
+  color: var(--green);
+  letter-spacing: .1em;
+}
+
+.panel-tag {
+  font-family: var(--mono);
+  font-size: .65rem;
+  color: var(--text-dim);
+  letter-spacing: .06em;
+}
+
+/* ── Panel mapy ──────────────────────────────────────────── */
+.panel--map { position: relative; }
+
+/* Mapa Leaflet wypełnia cały panel */
+#map {
+  flex: 1;
+  width: 100%;
+  /* Leaflet potrzebuje jawnej wysokości */
+  min-height: 0;
+}
+
+/* Nadpisanie stylu Leaflet – dopasowanie do motywu */
+.leaflet-container {
+  background: #0a1018 !important;
+  font-family: var(--mono) !important;
+}
+
+/* Marker lokalizacji użytkownika */
+.user-marker-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--green);
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 3px var(--green), 0 0 20px var(--green);
+  animation: markerPulse 2s infinite;
+}
+
+@keyframes markerPulse {
+  0%, 100% { box-shadow: 0 0 0 3px var(--green), 0 0 20px var(--green); }
+  50%       { box-shadow: 0 0 0 6px rgba(57,255,149,.3), 0 0 30px var(--green); }
+}
+
+/* ── Overlay zgody na lokalizację ───────────────────────── */
+.location-overlay {
+  position: absolute;
+  inset: 0;
+  top: 37px; /* pod nagłówkiem panelu */
+  background: rgba(10, 12, 15, .92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  backdrop-filter: blur(4px);
+  animation: fadeIn .3s ease;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.overlay-box {
+  text-align: center;
+  padding: 2rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  max-width: 320px;
+}
+
+.overlay-icon {
+  font-size: 2.5rem;
+  color: var(--green);
+  margin-bottom: .75rem;
+  animation: pulse 2s infinite;
+}
+
+.overlay-title {
+  font-family: var(--mono);
+  font-size: .95rem;
+  color: var(--text-bright);
+  letter-spacing: .08em;
+  margin-bottom: .75rem;
+}
+
+.overlay-desc {
+  font-size: .82rem;
+  color: var(--text-dim);
+  line-height: 1.6;
+  margin-bottom: 1.25rem;
+}
+
+.overlay-desc strong { color: var(--amber); }
+
+.overlay-actions { display: flex; gap: .75rem; justify-content: center; }
+
+/* ── Komunikat odmowy ────────────────────────────────────── */
+.deny-message {
+  position: absolute;
+  inset: 0;
+  top: 37px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  background: var(--bg-panel);
+  z-index: 10;
+}
+
+.deny-icon {
+  font-size: 3rem;
+  color: var(--red);
+}
+
+.deny-message p {
+  font-family: var(--mono);
+  font-size: .8rem;
+  color: var(--text-dim);
+  text-align: center;
+  line-height: 1.7;
+}
+
+/* ── Panel czatu ─────────────────────────────────────────── */
+.panel--chat {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Lista wiadomości – scrollowalna */
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: .75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  min-height: 0;
+}
+
+/* Scrollbar – pasuje do motywu */
+.chat-messages::-webkit-scrollbar { width: 4px; }
+.chat-messages::-webkit-scrollbar-track { background: transparent; }
+.chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Pojedyncza wiadomość */
+.msg {
+  display: flex;
+  flex-direction: column;
+  gap: .15rem;
+  padding: .5rem .75rem;
+  border-left: 2px solid var(--border);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: rgba(255,255,255,.02);
+  animation: msgSlide .25s ease;
+  transition: border-color .2s;
+}
+
+.msg:hover { border-color: var(--green-dim); }
+
+@keyframes msgSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.msg-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .5rem;
+}
+
+.msg-user {
+  font-family: var(--mono);
+  font-size: .7rem;
+  color: var(--green);
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+
+.msg-time {
+  font-family: var(--mono);
+  font-size: .6rem;
+  color: var(--text-dim);
+}
+
+.msg-text {
+  font-size: .85rem;
+  color: var(--text);
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+/* Pusty czat */
+.chat-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-family: var(--mono);
+  font-size: .75rem;
+  color: var(--text-dim);
+  text-align: center;
+  letter-spacing: .06em;
+  opacity: .5;
+}
+
+/* ── Formularz czatu ─────────────────────────────────────── */
+.chat-form {
+  flex-shrink: 0;
+  padding: .75rem 1rem;
+  border-top: 1px solid var(--border);
+  background: rgba(0,0,0,.15);
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.input-row--msg { flex: 1; }
+
+.input-label {
+  font-family: var(--mono);
+  font-size: .65rem;
+  color: var(--text-dim);
+  letter-spacing: .1em;
+  min-width: 52px;
+}
+
+.chat-input {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-bright);
+  font-family: var(--mono);
+  font-size: .8rem;
+  padding: .45rem .65rem;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.chat-input:focus {
+  border-color: var(--green-dim);
+  box-shadow: 0 0 0 2px rgba(57,255,149,.1);
+}
+
+.chat-input::placeholder { color: var(--text-dim); }
+
+.chat-input--name { width: 140px; }
+.chat-input--msg  { flex: 1; }
+
+/* ── Przyciski ───────────────────────────────────────────── */
+.btn {
+  font-family: var(--mono);
+  font-size: .75rem;
+  font-weight: 700;
+  border: 1px solid;
+  border-radius: var(--radius);
+  padding: .45rem .9rem;
+  cursor: pointer;
+  letter-spacing: .08em;
+  transition: background .2s, box-shadow .2s, transform .1s;
+}
+
+.btn:active { transform: scale(.97); }
+
+.btn--accept {
+  background: transparent;
+  border-color: var(--green);
+  color: var(--green);
+}
+.btn--accept:hover {
+  background: var(--green);
+  color: var(--bg);
+  box-shadow: 0 0 12px rgba(57,255,149,.4);
+}
+
+.btn--deny {
+  background: transparent;
+  border-color: var(--red);
+  color: var(--red);
+}
+.btn--deny:hover {
+  background: var(--red);
+  color: var(--bg);
+  box-shadow: 0 0 12px rgba(255,71,87,.4);
+}
+
+.btn--send {
+  background: var(--green-muted);
+  border-color: var(--green-dim);
+  color: var(--green);
+  padding: .45rem .75rem;
+  font-size: .9rem;
+}
+.btn--send:hover {
+  background: var(--green-dim);
+  box-shadow: 0 0 10px rgba(57,255,149,.3);
+}
+
+/* ── Informacja o lokalizacji w czacie ───────────────────── */
+.location-notice {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  font-family: var(--mono);
+  font-size: .63rem;
+  color: var(--text-dim);
+  letter-spacing: .05em;
+  padding: .3rem .5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(0,0,0,.2);
+}
+
+.notice-icon { color: var(--amber); font-size: .75rem; }
+
+/* ── Stopka ──────────────────────────────────────────────── */
+.site-footer {
+  text-align: center;
+  padding: .6rem 1rem;
+  font-family: var(--mono);
+  font-size: .62rem;
+  color: var(--text-dim);
+  border-top: 1px solid var(--border);
+  letter-spacing: .06em;
+}
+
+/* ── Klasy pomocnicze ────────────────────────────────────── */
+.hidden { display: none !important; }
+
+/* ── Responsywność ───────────────────────────────────────── */
+
+/* Tablet i telefon: jedna kolumna */
+@media (max-width: 800px) {
+  .main-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: 50vh auto;
+    height: auto;
+    margin: .75rem auto;
+    padding: 0 .75rem;
+    gap: .75rem;
+  }
+
+  .panel--chat {
+    min-height: 420px;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-inner { padding: .6rem 1rem; }
+  .logo { font-size: .9rem; }
+  .main-grid { margin: .5rem auto; padding: 0 .5rem; }
+  .overlay-box { padding: 1.5rem 1rem; }
+  .chat-input--name { width: 110px; }
+}
